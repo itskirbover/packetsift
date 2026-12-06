@@ -15,6 +15,10 @@ pub const LINKTYPE_RAW: u32 = 101;
 /// Linux cooked capture v1 (`DLT_LINUX_SLL`).
 pub const LINKTYPE_LINUX_SLL: u32 = 113;
 
+/// Maximum allowed packet record payload size (16 MiB) to protect against OOM
+/// on malformed or malicious PCAP headers.
+const MAX_RECORD_LEN: u32 = 16 * 1024 * 1024;
+
 /// Errors returned while reading or writing PCAP files.
 #[derive(Debug)]
 pub enum PcapError {
@@ -180,7 +184,12 @@ impl<R: Read> PcapReader<R> {
         let incl_len = read_u32(&hdr[8..12]);
         let orig_len = read_u32(&hdr[12..16]);
 
-        let max_cap = self.header.snaplen.max(262_144);
+        let snap_limit = if self.header.snaplen == 0 {
+            MAX_RECORD_LEN
+        } else {
+            self.header.snaplen.min(MAX_RECORD_LEN)
+        };
+        let max_cap = snap_limit.max(65_535).min(MAX_RECORD_LEN);
         if incl_len > max_cap {
             return Err(PcapError::InvalidRecordLength {
                 incl_len,
@@ -197,7 +206,12 @@ impl<R: Read> PcapReader<R> {
             Err(e) => return Err(PcapError::Io(e)),
         }
 
-        let frac = (ts_subsec as f64) / 1_000_000.0;
+        let divisor = if self.header.nanosecond_resolution {
+            1_000_000_000.0
+        } else {
+            1_000_000.0
+        };
+        let frac = ((ts_subsec as f64) / divisor).clamp(0.0, 0.999_999_999);
         let timestamp_sec = (ts_sec as f64) + frac;
 
         Ok(Some(PacketRecord {
