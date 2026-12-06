@@ -273,3 +273,16 @@ fn pcap_nanosecond_timestamps_and_oversized_record_rejection() {
     let mut bad_reader = PcapReader::new(Cursor::new(bad)).unwrap();
     assert!(bad_reader.next_packet().is_err());
 }
+
+#[test]
+fn dns_decoder_rejects_cyclic_pointers_and_reserved_label_bits() {
+    // Self-referential DNS compression pointer at offset 12 -> 0xc00c
+    let mut cyclic = vec![0x12, 0x34, 0x01, 0x00, 0x00, 0x01, 0, 0, 0, 0, 0, 0];
+    cyclic.extend_from_slice(&[0xc0, 0x0c, 0x00, 0x01, 0x00, 0x01]);
+    assert!(parse_dns(&cyclic).is_none());
+
+    // Reserved label type 0b01xxxxxx (0x41)
+    let mut reserved = vec![0x12, 0x34, 0x01, 0x00, 0x00, 0x01, 0, 0, 0, 0, 0, 0];
+    reserved.extend_from_slice(&[0x41, b'a', 0x00, 0x00, 0x01, 0x00, 0x01]);
+    assert!(parse_dns(&reserved).is_none());
+}

@@ -390,18 +390,22 @@ pub fn parse_dns(payload: &[u8]) -> Option<DnsMessage> {
 }
 
 /// Decode a length-prefixed RFC 1035 domain name starting at `start_offset`.
+///
+/// Guards against cyclic compression pointers, reserved RFC 1035 label type bits,
+/// and FQDNs exceeding the RFC 1035 253-character maximum length.
 pub fn decode_dns_name(packet: &[u8], start_offset: usize) -> Option<(String, usize)> {
     let mut labels = Vec::new();
+    let mut visited_offsets = Vec::new();
     let mut offset = start_offset;
     let mut jumped = false;
     let mut end_offset = start_offset;
-    let mut steps = 0usize;
+    let mut total_len = 0usize;
 
     loop {
-        if offset >= packet.len() || steps > 64 {
+        if offset >= packet.len() || visited_offsets.contains(&offset) {
             return None;
         }
-        steps += 1;
+        visited_offsets.push(offset);
         let len = packet[offset];
 
         if len == 0 {
@@ -417,6 +421,9 @@ pub fn decode_dns_name(packet: &[u8], start_offset: usize) -> Option<(String, us
                 return None;
             }
             let ptr = (((len & 0x3f) as usize) << 8) | (packet[offset + 1] as usize);
+            if ptr >= packet.len() {
+                return None;
+            }
             if !jumped {
                 end_offset = offset + 2;
                 jumped = true;
@@ -425,10 +432,19 @@ pub fn decode_dns_name(packet: &[u8], start_offset: usize) -> Option<(String, us
             continue;
         }
 
+        // Reject reserved RFC 1035 label types (0b01 and 0b10).
+        if (len & 0xc0) != 0 {
+            return None;
+        }
+
         let label_len = len as usize;
         let start = offset + 1;
         let end = start + label_len;
         if end > packet.len() {
+            return None;
+        }
+        total_len += label_len + usize::from(!labels.is_empty());
+        if total_len > 253 {
             return None;
         }
         let label = String::from_utf8_lossy(&packet[start..end]).into_owned();
