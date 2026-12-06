@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "packetsift",
+          "version": "0.1.0",
+          "informationUri": "https://github.com/itskirbover/packetsift",
+          "rules": [
+            {"id": "PS-001", "name": "Port Scan / Network Sweep", "shortDescription": {"text": "Port Scan / Network Sweep (MITRE ATT&CK T1046)"}},
+            {"id": "PS-002", "name": "Periodic C2 Beaconing Activity", "shortDescription": {"text": "Periodic C2 Beaconing Activity (MITRE ATT&CK T1071.001)"}},
+            {"id": "PS-003", "name": "DNS Tunneling / Exfiltration", "shortDescription": {"text": "DNS Tunneling / Exfiltration (MITRE ATT&CK T1071.004)"}},
+            {"id": "PS-004", "name": "Domain Generation Algorithm (DGA)", "shortDescription": {"text": "Domain Generation Algorithm (DGA) (MITRE ATT&CK T1568.002)"}},
+            {"id": "PS-005", "name": "Cleartext Credential / Secret Exposure", "shortDescription": {"text": "Cleartext Credential / Secret Exposure (MITRE ATT&CK T1552.001)"}},
+            {"id": "PS-006", "name": "Asymmetric Outbound Data Exfiltration", "shortDescription": {"text": "Asymmetric Outbound Data Exfiltration (MITRE ATT&CK T1048)"}}
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "PS-003",
+          "level": "error",
+          "message": {"text": "10.0.1.44 queried 12 unique high-entropy subdomains under exfil-cdn.org (avg entropy 4.05, max label 30 chars) | Evidence: unique_subdomains=12; avg_subdomain_entropy=4.05; avg_subdomain_len=33.0; txt_or_null_ratio=1.00; sample=7f3a9c2e1b4d8f0a6c5e2b9d4f1a8c.t1.exfil-cdn.org"},
+          "locations": [{"physicalLocation": {"artifactLocation": {"uri": "sample-mixed.pcap"}}}],
+          "properties": {"mitreTechnique": "T1071.004", "confidence": 0.990, "sourceIp": "10.0.1.44", "destination": "exfil-cdn.org"}
+        },
+        {
+          "ruleId": "PS-004",
+          "level": "error",
+          "message": {"text": "10.0.1.61 queried 6 ML-flagged DGA-like domains (avg p=0.95, 6 NXDOMAINs) | Evidence: flagged_domains=6; nxdomain_responses=6; top_domains=[qzwxkj8v4m2p9n.biz (p=0.98), j8f4k9q2x7v3z1.xyz (p=0.96), p3z9x7v2k4m8q6.info (p=0.96), v7x3q9k2m8z5b1.top (p=0.96)]"},
+          "locations": [{"physicalLocation": {"artifactLocation": {"uri": "sample-mixed.pcap"}}}],
+          "properties": {"mitreTechnique": "T1568.002", "confidence": 0.990, "sourceIp": "10.0.1.61", "destination": "6 algorithmic domains"}
+        },
+        {
+          "ruleId": "PS-006",
+          "level": "error",
+          "message": {"text": "10.0.1.88 uploaded 168.0 KiB to 203.0.113.200 (265.6x inbound, modified Z=334.24) | Evidence: outbound_bytes=172080; inbound_bytes=648; outbound_inbound_ratio=265.56; modified_z_score=334.24"},
+          "locations": [{"physicalLocation": {"artifactLocation": {"uri": "sample-mixed.pcap"}}}],
+          "properties": {"mitreTechnique": "T1048", "confidence": 0.970, "sourceIp": "10.0.1.88", "destination": "203.0.113.200"}
+        },
+        {
+          "ruleId": "PS-005",
+          "level": "error",
+          "message": {"text": "Unencrypted HTTP POST from 10.0.1.30 to legacy-admin.corp.local exposed credentials/tokens | Evidence: HTTP Basic Authorization header transmitted in cleartext; Sensitive credential field in plaintext HTTP request body"},
+          "locations": [{"physicalLocation": {"artifactLocation": {"uri": "sample-mixed.pcap"}}}],
+          "properties": {"mitreTechnique": "T1552.001", "confidence": 0.960, "sourceIp": "10.0.1.30", "destination": "legacy-admin.corp.local/api/v1/login"}
+        },
+        {
+          "ruleId": "PS-001",
+          "level": "error",
+          "message": {"text": "10.0.1.99 probed 24 distinct TCP ports on 10.0.1.10 with SYN packets | Evidence: unique_ports_probed=24; syn_packets=24; syn_ack_ratio=0.00; sample_ports=[21, 22, 23, 25, 53, 80, 110, 111, 135, 139]"},
+          "locations": [{"physicalLocation": {"artifactLocation": {"uri": "sample-mixed.pcap"}}}],
+          "properties": {"mitreTechnique": "T1046", "confidence": 0.950, "sourceIp": "10.0.1.99", "destination": "10.0.1.10"}
+        },
+        {
+          "ruleId": "PS-002",
+          "level": "error",
+          "message": {"text": "Regular callbacks from 10.0.1.44 to 198.51.100.77:443 every 30.0s (CV=0.040, 13 intervals) | Evidence: mean_interval_sec=29.95; median_interval_sec=29.10; jitter_cv=0.040; payload_consistency=1.00; intervals=13"},
+          "locations": [{"physicalLocation": {"artifactLocation": {"uri": "sample-mixed.pcap"}}}],
+          "properties": {"mitreTechnique": "T1071.001", "confidence": 0.906, "sourceIp": "10.0.1.44", "destination": "198.51.100.77:443 (cdn-sync.telemetry-updates.net)"}
+        }
+      ]
+    }
+  ]
+}

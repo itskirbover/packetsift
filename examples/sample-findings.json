@@ -1,0 +1,88 @@
+{
+  "tool": "packetsift",
+  "version": "0.1.0",
+  "source": "sample-mixed.pcap",
+  "summary": {
+    "total_packets": 240,
+    "total_bytes": 203133,
+    "duration_sec": 409.680,
+    "unique_flows": 64,
+    "dns_queries": 24,
+    "http_requests": 2,
+    "finding_count": 6
+  },
+  "findings": [
+    {
+      "rule_id": "PS-003",
+      "title": "Suspected DNS Tunneling / Exfiltration",
+      "severity": "CRITICAL",
+      "confidence": 0.990,
+      "mitre_technique": "T1071.004",
+      "source_ip": "10.0.1.44",
+      "destination": "exfil-cdn.org",
+      "summary": "10.0.1.44 queried 12 unique high-entropy subdomains under exfil-cdn.org (avg entropy 4.05, max label 30 chars)",
+      "evidence": ["unique_subdomains=12", "avg_subdomain_entropy=4.05", "avg_subdomain_len=33.0", "txt_or_null_ratio=1.00", "sample=7f3a9c2e1b4d8f0a6c5e2b9d4f1a8c.t1.exfil-cdn.org"],
+      "features": [{"name": "shannon_entropy", "value": 3.9681, "contribution": 1.5734}, {"name": "bigram_surprise", "value": 0.2667, "contribution": 1.2267}, {"name": "max_consonant_run", "value": 1.0000, "contribution": 0.0000}, {"name": "consonant_ratio", "value": 0.6250, "contribution": 0.0000}, {"name": "digit_ratio", "value": 0.5000, "contribution": 1.4000}, {"name": "label_length", "value": 32.0000, "contribution": 3.0800}]
+    },
+    {
+      "rule_id": "PS-004",
+      "title": "Domain Generation Algorithm (DGA) Activity",
+      "severity": "HIGH",
+      "confidence": 0.990,
+      "mitre_technique": "T1568.002",
+      "source_ip": "10.0.1.61",
+      "destination": "6 algorithmic domains",
+      "summary": "10.0.1.61 queried 6 ML-flagged DGA-like domains (avg p=0.95, 6 NXDOMAINs)",
+      "evidence": ["flagged_domains=6", "nxdomain_responses=6", "top_domains=[qzwxkj8v4m2p9n.biz (p=0.98), j8f4k9q2x7v3z1.xyz (p=0.96), p3z9x7v2k4m8q6.info (p=0.96), v7x3q9k2m8z5b1.top (p=0.96)]"],
+      "features": [{"name": "shannon_entropy", "value": 3.8074, "contribution": 1.3885}, {"name": "bigram_surprise", "value": 0.8889, "contribution": 4.0889}, {"name": "max_consonant_run", "value": 6.0000, "contribution": 2.1600}, {"name": "consonant_ratio", "value": 1.0000, "contribution": 0.7350}, {"name": "digit_ratio", "value": 0.2857, "contribution": 0.8000}, {"name": "label_length", "value": 14.0000, "contribution": 0.5600}]
+    },
+    {
+      "rule_id": "PS-006",
+      "title": "Asymmetric Outbound Data Exfiltration",
+      "severity": "HIGH",
+      "confidence": 0.970,
+      "mitre_technique": "T1048",
+      "source_ip": "10.0.1.88",
+      "destination": "203.0.113.200",
+      "summary": "10.0.1.88 uploaded 168.0 KiB to 203.0.113.200 (265.6x inbound, modified Z=334.24)",
+      "evidence": ["outbound_bytes=172080", "inbound_bytes=648", "outbound_inbound_ratio=265.56", "modified_z_score=334.24"],
+      "features": [{"name": "outbound_volume_zscore", "value": 334.2381, "contribution": 1.0000}, {"name": "outbound_inbound_ratio", "value": 265.5556, "contribution": 1.0000}]
+    },
+    {
+      "rule_id": "PS-005",
+      "title": "Cleartext Credential or Token Exposure",
+      "severity": "HIGH",
+      "confidence": 0.960,
+      "mitre_technique": "T1552.001",
+      "source_ip": "10.0.1.30",
+      "destination": "legacy-admin.corp.local/api/v1/login",
+      "summary": "Unencrypted HTTP POST from 10.0.1.30 to legacy-admin.corp.local exposed credentials/tokens",
+      "evidence": ["HTTP Basic Authorization header transmitted in cleartext", "Sensitive credential field in plaintext HTTP request body"],
+      "features": [{"name": "plaintext_http_secret", "value": 1.0000, "contribution": 0.9600}]
+    },
+    {
+      "rule_id": "PS-001",
+      "title": "TCP SYN Port Scan Detected",
+      "severity": "HIGH",
+      "confidence": 0.950,
+      "mitre_technique": "T1046",
+      "source_ip": "10.0.1.99",
+      "destination": "10.0.1.10",
+      "summary": "10.0.1.99 probed 24 distinct TCP ports on 10.0.1.10 with SYN packets",
+      "evidence": ["unique_ports_probed=24", "syn_packets=24", "syn_ack_ratio=0.00", "sample_ports=[21, 22, 23, 25, 53, 80, 110, 111, 135, 139]"],
+      "features": [{"name": "unique_dst_ports", "value": 24.0000, "contribution": 0.4800}, {"name": "unanswered_syn_ratio", "value": 1.0000, "contribution": 1.0000}]
+    },
+    {
+      "rule_id": "PS-002",
+      "title": "Periodic C2 Beaconing Detected",
+      "severity": "HIGH",
+      "confidence": 0.906,
+      "mitre_technique": "T1071.001",
+      "source_ip": "10.0.1.44",
+      "destination": "198.51.100.77:443 (cdn-sync.telemetry-updates.net)",
+      "summary": "Regular callbacks from 10.0.1.44 to 198.51.100.77:443 every 30.0s (CV=0.040, 13 intervals)",
+      "evidence": ["mean_interval_sec=29.95", "median_interval_sec=29.10", "jitter_cv=0.040", "payload_consistency=1.00", "intervals=13"],
+      "features": [{"name": "iat_cv_regularity", "value": 0.0402, "contribution": 0.4553}, {"name": "iat_iqr_stability", "value": 0.0722, "contribution": 0.2139}, {"name": "payload_consistency", "value": 1.0000, "contribution": 0.1500}, {"name": "beacon_repetition", "value": 13.0000, "contribution": 0.0867}]
+    }
+  ]
+}

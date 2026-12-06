@@ -186,10 +186,10 @@ fn cmd_analyze(args: &[String]) -> ExitCode {
         print!("{rendered}");
     }
 
-    if let Some(threshold) = fail_on {
-        if report.findings.iter().any(|f| f.severity >= threshold) {
-            return ExitCode::from(2);
-        }
+    if let Some(threshold) = fail_on
+        && report.findings.iter().any(|f| f.severity >= threshold)
+    {
+        return ExitCode::from(2);
     }
 
     ExitCode::SUCCESS
@@ -325,9 +325,7 @@ fn cmd_eval() -> ExitCode {
             println!("=== packetsift Offline Evaluation Suite ===");
             for (name, expected, actual, ok) in &res.per_scenario {
                 let status = if *ok { "PASS" } else { "FAIL" };
-                println!(
-                    "[{status}] scenario={name:<11} expected={expected:?} actual={actual:?}"
-                );
+                println!("[{status}] scenario={name:<11} expected={expected:?} actual={actual:?}");
             }
             println!();
             println!(
@@ -393,7 +391,11 @@ fn cmd_demo(args: &[String]) -> ExitCode {
             return ExitCode::from(1);
         }
     };
-    let report = match analyze_pcap_bytes("synthetic-mixed-demo.pcap", &bytes, &DetectorConfig::default()) {
+    let report = match analyze_pcap_bytes(
+        "synthetic-mixed-demo.pcap",
+        &bytes,
+        &DetectorConfig::default(),
+    ) {
         Ok(r) => r,
         Err(e) => {
             eprintln!("error: failed analyzing demo PCAP: {e}");

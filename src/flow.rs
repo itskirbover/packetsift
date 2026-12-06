@@ -198,7 +198,9 @@ impl TrafficSummary {
                         .entry(pkt.dst_ip)
                         .or_default()
                         .insert(tcp.dst_port);
-                } else if tcp.is_null_scan() || tcp.is_xmas_scan() || (tcp.is_fin() && !tcp.is_ack())
+                } else if tcp.is_null_scan()
+                    || tcp.is_xmas_scan()
+                    || (tcp.is_fin() && !tcp.is_ack())
                 {
                     let sp = self.scan_profiles.entry(pkt.src_ip).or_default();
                     sp.stealth_targets
@@ -266,12 +268,7 @@ impl TrafficSummary {
                         if msg.qtype == 16 || msg.qtype == 10 {
                             stats.txt_or_null_queries += 1;
                         }
-                        let longest = msg
-                            .qname
-                            .split('.')
-                            .map(str::len)
-                            .max()
-                            .unwrap_or(0);
+                        let longest = msg.qname.split('.').map(str::len).max().unwrap_or(0);
                         stats.max_label_len = stats.max_label_len.max(longest);
                         if stats.sample_qnames.len() < 8 {
                             stats.sample_qnames.push(msg.qname.clone());

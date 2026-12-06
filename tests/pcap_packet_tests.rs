@@ -82,7 +82,15 @@ fn build_eth_ipv4_udp(
 #[test]
 fn pcap_roundtrip_little_endian() {
     let mut buf = Vec::new();
-    let frame = build_eth_ipv4_tcp([10, 0, 0, 5], [93, 184, 216, 34], 54321, 443, TCP_SYN, b"", None);
+    let frame = build_eth_ipv4_tcp(
+        [10, 0, 0, 5],
+        [93, 184, 216, 34],
+        54321,
+        443,
+        TCP_SYN,
+        b"",
+        None,
+    );
     {
         let mut writer = PcapWriter::new(&mut buf, LINKTYPE_ETHERNET).unwrap();
         writer.write_packet(1_700_000_000, 250_000, &frame).unwrap();

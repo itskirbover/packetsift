@@ -144,7 +144,11 @@ pub fn render_sarif(report: &AnalysisReport) -> String {
         ("PS-002", "Periodic C2 Beaconing Activity", "T1071.001"),
         ("PS-003", "DNS Tunneling / Exfiltration", "T1071.004"),
         ("PS-004", "Domain Generation Algorithm (DGA)", "T1568.002"),
-        ("PS-005", "Cleartext Credential / Secret Exposure", "T1552.001"),
+        (
+            "PS-005",
+            "Cleartext Credential / Secret Exposure",
+            "T1552.001",
+        ),
         ("PS-006", "Asymmetric Outbound Data Exfiltration", "T1048"),
     ];
 
@@ -183,8 +187,16 @@ pub fn render_sarif(report: &AnalysisReport) -> String {
             ""
         };
         out.push_str("        {\n");
-        let _ = writeln!(out, "          \"ruleId\": \"{}\",", json_escape(&f.rule_id));
-        let _ = writeln!(out, "          \"level\": \"{}\",", f.severity.sarif_level());
+        let _ = writeln!(
+            out,
+            "          \"ruleId\": \"{}\",",
+            json_escape(&f.rule_id)
+        );
+        let _ = writeln!(
+            out,
+            "          \"level\": \"{}\",",
+            f.severity.sarif_level()
+        );
         let _ = writeln!(
             out,
             "          \"message\": {{\"text\": \"{} | Evidence: {}\"}},",
@@ -234,7 +246,9 @@ pub fn render_html(report: &AnalysisReport) -> String {
 
     let mut cards = String::new();
     if report.findings.is_empty() {
-        cards.push_str("<div class=\"empty\">No suspicious activity detected in this capture.</div>");
+        cards.push_str(
+            "<div class=\"empty\">No suspicious activity detected in this capture.</div>",
+        );
     } else {
         for f in &report.findings {
             cards.push_str(&render_html_finding(f));
