@@ -2,5 +2,6 @@
 //! and DNS/DGA anomaly analyzer.
 
 pub mod flow;
+pub mod ml;
 pub mod packet;
 pub mod pcap;
