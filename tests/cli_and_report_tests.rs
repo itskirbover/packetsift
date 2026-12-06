@@ -87,3 +87,19 @@ fn cli_generate_inspect_and_analyze_fail_on_exit_code() {
     // 4. Clean up temp dir
     let _ = std::fs::remove_dir_all(&tmp_dir);
 }
+
+#[test]
+fn report_escapers_handle_control_chars_and_html_entities() {
+    use packetsift::report::{html_escape, json_escape};
+
+    let raw_json = "bad\x00path\x07\"\\end\n";
+    let escaped_json = json_escape(raw_json);
+    assert_eq!(escaped_json, "bad\\u0000path\\u0007\\\"\\\\end\\n");
+
+    let raw_html = "<script>alert('xss' & \"1\")</script>";
+    let escaped_html = html_escape(raw_html);
+    assert_eq!(
+        escaped_html,
+        "&lt;script&gt;alert(&#39;xss&#39; &amp; &quot;1&quot;)&lt;/script&gt;"
+    );
+}
