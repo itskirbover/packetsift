@@ -91,6 +91,24 @@ fn dga_classifier_separates_benign_and_random_domains() {
 }
 
 #[test]
+fn dga_classifier_avoids_false_positives_on_cdn_hyphenated_and_punycode() {
+    for benign in [
+        "static-assets-us-east-1.example.com",
+        "cloud-storage-v2.net",
+        "d111111abcdef8.cloudfront.net",
+        "xn--bcher-kva.example",
+        "my-project-docs-portal.org",
+    ] {
+        let s = score_domain(benign);
+        assert!(
+            s.probability < 0.50,
+            "expected benign/CDN/punycode domain {benign} to stay below DGA threshold, got {:.3}",
+            s.probability
+        );
+    }
+}
+
+#[test]
 fn beacon_scorer_identifies_jittered_periodic_callbacks() {
     // 30-second beacon with +/- 1.5s jitter (5%)
     let ts: Vec<f64> = (0..12)

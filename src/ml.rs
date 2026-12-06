@@ -83,7 +83,7 @@ const COMMON_BIGRAMS: &[&str] = &[
     "by", "rm", "ep", "tt", "oc", "fa", "ef", "cu", "rn", "sc", "gi", "da", "yo", "cr", "cl", "du",
     "ga", "qu", "ue", "au", "my", "up", "go", "ok", "ck", "sk", "ak", "ik", "nk", "rk", "bi", "pi",
     "ki", "dr", "br", "fl", "gl", "sl", "sw", "tw", "wr", "kn", "ph", "pp", "mm", "nn", "rr", "dd",
-    "ff", "gg", "bb", "cc", "aa", "oo", " cloud", "cd", "dn", "ap", "pi", "ww", "gt", "ht", "tp",
+    "ff", "gg", "bb", "cc", "aa", "cd", "dn", "ap", "pi", "ww", "gt", "ht", "tp",
     "sy", "yn", "ny", "ky", "vy", "zy", "py", "cy", "dy", "fy", "gy", "hy", "ly", "my", "ry", "ty",
     "ba", "va", "wa", "xa", "ya", "za", "ja", "ka", "lu", "mu", "nu", "pu", "ru", "vu", "wu", "yu",
     "zo", "ko", "jo", "vo", "xo", "bo", "mo", "ro", "to", "gu", "hu", "ju", "ku", "fu", "eu", "iu",
@@ -119,10 +119,66 @@ pub fn extract_sld_label(fqdn: &str) -> String {
     }
 }
 
+/// Well-known cloud and CDN hosting suffixes whose auto-generated hostnames
+/// should not trigger DGA alerts.
+const KNOWN_BENIGN_CLOUD_SUFFIXES: &[&str] = &[
+    "amazonaws.com",
+    "cloudfront.net",
+    "akamaiedge.net",
+    "akamaihd.net",
+    "googleusercontent.com",
+    "azureedge.net",
+    "fastly.net",
+    "github.io",
+    "githubusercontent.com",
+];
+
 /// Score a domain (or subdomain label) for Domain Generation Algorithm (DGA)
 /// likeness using a transparent logistic regression model.
 pub fn score_domain(fqdn: &str) -> DomainScore {
-    let label = extract_sld_label(fqdn);
+    let lower = fqdn.trim_end_matches('.').to_ascii_lowercase();
+    if KNOWN_BENIGN_CLOUD_SUFFIXES
+        .iter()
+        .any(|suf| lower == *suf || lower.ends_with(&format!(".{suf}")))
+    {
+        return DomainScore {
+            label: extract_sld_label(&lower),
+            probability: 0.02,
+            entropy: shannon_entropy(&lower),
+            bigram_surprise: 0.0,
+            contributions: Vec::new(),
+        };
+    }
+
+    let label = extract_sld_label(&lower);
+    // Avoid false positives on RFC 3492 Internationalized Domain Names (punycode).
+    if label.starts_with("xn--") {
+        return DomainScore {
+            label,
+            probability: 0.05,
+            entropy: shannon_entropy(&lower),
+            bigram_surprise: 0.0,
+            contributions: Vec::new(),
+        };
+    }
+
+    // For multi-word hyphenated domains (e.g. `static-assets-cdn`), score the
+    // hyphen-separated tokens individually so readable compound names are not
+    // penalized for combined length and cross-word character variety.
+    if label.contains('-') {
+        let tokens: Vec<&str> = label.split('-').filter(|t| !t.is_empty()).collect();
+        if tokens.len() >= 2 && tokens.iter().all(|t| t.len() <= 10) {
+            let max_token_score = tokens
+                .iter()
+                .map(|t| score_label(t))
+                .max_by(|a, b| a.probability.total_cmp(&b.probability));
+            if let Some(mut best) = max_token_score {
+                best.label = label;
+                return best;
+            }
+        }
+    }
+
     score_label(&label)
 }
 
