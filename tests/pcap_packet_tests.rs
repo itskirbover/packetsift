@@ -229,3 +229,60 @@ fn tls_client_hello_extracts_sni() {
         Some("cdn.updates-example.net")
     );
 }
+
+#[test]
+fn pcap_nanosecond_timestamps_and_oversized_record_rejection() {
+    // Little-endian nanosecond PCAP header (0xa1b23c4d -> 4d 3c b2 a1)
+    let mut raw = Vec::new();
+    raw.extend_from_slice(&0xa1b23c4du32.to_le_bytes());
+    raw.extend_from_slice(&2u16.to_le_bytes());
+    raw.extend_from_slice(&4u16.to_le_bytes());
+    raw.extend_from_slice(&[0u8; 8]);
+    raw.extend_from_slice(&65535u32.to_le_bytes());
+    raw.extend_from_slice(&LINKTYPE_ETHERNET.to_le_bytes());
+
+    let frame = build_eth_ipv4_tcp([10, 0, 0, 1], [10, 0, 0, 2], 1234, 80, TCP_SYN, b"", None);
+    raw.extend_from_slice(&1_700_000_000u32.to_le_bytes());
+    raw.extend_from_slice(&500_000_000u32.to_le_bytes()); // 0.5 seconds in nanoseconds
+    raw.extend_from_slice(&(frame.len() as u32).to_le_bytes());
+    raw.extend_from_slice(&(frame.len() as u32).to_le_bytes());
+    raw.extend_from_slice(&frame);
+
+    let mut reader = PcapReader::new(Cursor::new(raw)).unwrap();
+    assert!(reader.header().nanosecond_resolution);
+    let pkt = reader.next_packet().unwrap().unwrap();
+    assert!(
+        (pkt.timestamp_sec - 1_700_000_000.5).abs() < 1e-6,
+        "expected .5s nanosecond timestamp, got {}",
+        pkt.timestamp_sec
+    );
+
+    // Malformed record claiming 500 MiB incl_len must fail without OOM.
+    let mut bad = Vec::new();
+    bad.extend_from_slice(&0xa1b2c3d4u32.to_le_bytes());
+    bad.extend_from_slice(&2u16.to_le_bytes());
+    bad.extend_from_slice(&4u16.to_le_bytes());
+    bad.extend_from_slice(&[0u8; 8]);
+    bad.extend_from_slice(&u32::MAX.to_le_bytes());
+    bad.extend_from_slice(&LINKTYPE_ETHERNET.to_le_bytes());
+    bad.extend_from_slice(&1_700_000_000u32.to_le_bytes());
+    bad.extend_from_slice(&0u32.to_le_bytes());
+    bad.extend_from_slice(&(500 * 1024 * 1024u32).to_le_bytes());
+    bad.extend_from_slice(&(500 * 1024 * 1024u32).to_le_bytes());
+
+    let mut bad_reader = PcapReader::new(Cursor::new(bad)).unwrap();
+    assert!(bad_reader.next_packet().is_err());
+}
+
+#[test]
+fn dns_decoder_rejects_cyclic_pointers_and_reserved_label_bits() {
+    // Self-referential DNS compression pointer at offset 12 -> 0xc00c
+    let mut cyclic = vec![0x12, 0x34, 0x01, 0x00, 0x00, 0x01, 0, 0, 0, 0, 0, 0];
+    cyclic.extend_from_slice(&[0xc0, 0x0c, 0x00, 0x01, 0x00, 0x01]);
+    assert!(parse_dns(&cyclic).is_none());
+
+    // Reserved label type 0b01xxxxxx (0x41)
+    let mut reserved = vec![0x12, 0x34, 0x01, 0x00, 0x00, 0x01, 0, 0, 0, 0, 0, 0];
+    reserved.extend_from_slice(&[0x41, b'a', 0x00, 0x00, 0x01, 0x00, 0x01]);
+    assert!(parse_dns(&reserved).is_none());
+}
