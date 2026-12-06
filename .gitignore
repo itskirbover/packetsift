@@ -1,0 +1,9 @@
+/target
+Cargo.lock
+*.pcap
+*.html
+*.sarif
+!examples/*.pcap
+!examples/*.sarif
+!examples/*.json
+.DS_Store
