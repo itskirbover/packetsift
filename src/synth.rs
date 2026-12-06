@@ -84,7 +84,6 @@ pub fn generate_pcap_bytes(scenario: Scenario) -> Result<Vec<u8>, PcapError> {
     }
 
     writer.flush()?;
-    drop(writer);
     Ok(buf)
 }
 
@@ -157,11 +156,8 @@ pub fn run_evaluation(config: &DetectorConfig) -> Result<EvalSummary, PcapError>
         let report = analyze_pcap_bytes(scenario.name(), &bytes, config)?;
         total_packets += report.total_packets;
 
-        let mut actual_set: Vec<String> = report
-            .findings
-            .iter()
-            .map(|f| f.rule_id.clone())
-            .collect();
+        let mut actual_set: Vec<String> =
+            report.findings.iter().map(|f| f.rule_id.clone()).collect();
         actual_set.sort();
         actual_set.dedup();
 
@@ -181,7 +177,12 @@ pub fn run_evaluation(config: &DetectorConfig) -> Result<EvalSummary, PcapError>
         }
 
         let passed = expected_vec == actual_set;
-        per_scenario.push((scenario.name().to_string(), expected_vec, actual_set, passed));
+        per_scenario.push((
+            scenario.name().to_string(),
+            expected_vec,
+            actual_set,
+            passed,
+        ));
     }
     let elapsed_sec = start.elapsed().as_secs_f64().max(1e-6);
 
@@ -256,7 +257,8 @@ fn write_benign_baseline<W: std::io::Write>(
         for (j, &dt) in offsets.iter().enumerate() {
             let sport = 42000 + (idx as u16) * 20 + j as u16;
             let sni_pkt = build_tls_client_hello(sni);
-            let req_frame = build_eth_ipv4_tcp(cli, srv_ip, sport, 443, TCP_PSH | TCP_ACK, &sni_pkt);
+            let req_frame =
+                build_eth_ipv4_tcp(cli, srv_ip, sport, 443, TCP_PSH | TCP_ACK, &sni_pkt);
             w.write_packet(base_ts + dt, 200_000, &req_frame)?;
 
             // Larger inbound web response (typical client downloads > uploads).
@@ -269,7 +271,14 @@ fn write_benign_baseline<W: std::io::Write>(
 
     // Normal plaintext HTTP health check without credentials.
     let ok_http = b"GET /healthz HTTP/1.1\r\nHost: status.internal.local\r\nUser-Agent: uptime-check/1.0\r\n\r\n";
-    let hframe = build_eth_ipv4_tcp(client_b, [10, 0, 1, 5], 49111, 80, TCP_PSH | TCP_ACK, ok_http);
+    let hframe = build_eth_ipv4_tcp(
+        client_b,
+        [10, 0, 1, 5],
+        49111,
+        80,
+        TCP_PSH | TCP_ACK,
+        ok_http,
+    );
     w.write_packet(base_ts + 12, 50_000, &hframe)?;
 
     Ok(())
@@ -552,8 +561,8 @@ pub fn build_tls_client_hello(sni: &str) -> Vec<u8> {
 
 fn ipv4_checksum(header: &[u8; 20]) -> u16 {
     let mut sum: u32 = 0;
-    for chunk in header.chunks_exact(2) {
-        sum += u16::from_be_bytes([chunk[0], chunk[1]]) as u32;
+    for chunk in header.as_chunks::<2>().0 {
+        sum += u16::from_be_bytes(*chunk) as u32;
     }
     while (sum >> 16) != 0 {
         sum = (sum & 0xffff) + (sum >> 16);

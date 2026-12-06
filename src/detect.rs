@@ -380,10 +380,9 @@ fn detect_dns_tunneling(
             } else {
                 Severity::High
             };
-            let confidence = (0.60
-                + ((avg_entropy - 3.0).max(0.0) * 0.25)
-                + (label_ml.probability * 0.20))
-                .clamp(0.65, 0.99);
+            let confidence =
+                (0.60 + ((avg_entropy - 3.0).max(0.0) * 0.25) + (label_ml.probability * 0.20))
+                    .clamp(0.65, 0.99);
 
             findings.push(Finding {
                 rule_id: "PS-003".to_string(),
@@ -417,20 +416,13 @@ fn detect_dns_tunneling(
 
 /// PS-004: Detect Domain Generation Algorithm (DGA) activity using our explainable
 /// logistic-regression lexical classifier correlated with NXDOMAIN bursts.
-fn detect_dga(
-    summary: &TrafficSummary,
-    config: &DetectorConfig,
-    findings: &mut Vec<Finding>,
-) {
+fn detect_dga(summary: &TrafficSummary, config: &DetectorConfig, findings: &mut Vec<Finding>) {
     // Group unique queried base domains per client IP.
     let mut client_domains: BTreeMap<Ipv4Addr, BTreeSet<String>> = BTreeMap::new();
     for ev in &summary.dns_events {
         if !ev.message.is_response {
             let base = crate::flow::extract_base_domain(&ev.message.qname);
-            client_domains
-                .entry(ev.client_ip)
-                .or_default()
-                .insert(base);
+            client_domains.entry(ev.client_ip).or_default().insert(base);
         }
     }
 
@@ -506,7 +498,8 @@ fn detect_cleartext_secrets(summary: &TrafficSummary, findings: &mut Vec<Finding
         if let Some(ref auth) = ev.request.authorization {
             let lower = auth.to_ascii_lowercase();
             if lower.starts_with("basic ") {
-                reasons.push("HTTP Basic Authorization header transmitted in cleartext".to_string());
+                reasons
+                    .push("HTTP Basic Authorization header transmitted in cleartext".to_string());
             } else if lower.starts_with("bearer ") {
                 reasons.push("Bearer token transmitted over unencrypted HTTP".to_string());
             } else {

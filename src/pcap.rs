@@ -189,7 +189,7 @@ impl<R: Read> PcapReader<R> {
         } else {
             self.header.snaplen.min(MAX_RECORD_LEN)
         };
-        let max_cap = snap_limit.max(65_535).min(MAX_RECORD_LEN);
+        let max_cap = snap_limit.clamp(65_535, MAX_RECORD_LEN);
         if incl_len > max_cap {
             return Err(PcapError::InvalidRecordLength {
                 incl_len,

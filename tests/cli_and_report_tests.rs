@@ -52,7 +52,12 @@ fn cli_generate_inspect_and_analyze_fail_on_exit_code() {
 
     // 1. Generate synthetic PCAP
     let gen_out = Command::new(bin)
-        .args(["generate", pcap_path.to_str().unwrap(), "--scenario", "mixed"])
+        .args([
+            "generate",
+            pcap_path.to_str().unwrap(),
+            "--scenario",
+            "mixed",
+        ])
         .output()
         .expect("failed running generate");
     assert!(gen_out.status.success(), "generate failed: {:?}", gen_out);

@@ -36,7 +36,13 @@ fn make_tcp_pkt(
     }
 }
 
-fn make_dns_query_pkt(ts: f64, client: Ipv4Addr, server: Ipv4Addr, qname: &str, qtype: u16) -> DecodedPacket {
+fn make_dns_query_pkt(
+    ts: f64,
+    client: Ipv4Addr,
+    server: Ipv4Addr,
+    qname: &str,
+    qtype: u16,
+) -> DecodedPacket {
     let mut dns = vec![0xaa, 0xbb, 0x01, 0x00, 0x00, 0x01, 0, 0, 0, 0, 0, 0];
     for label in qname.split('.') {
         dns.push(label.len() as u8);
@@ -65,7 +71,13 @@ fn make_dns_query_pkt(ts: f64, client: Ipv4Addr, server: Ipv4Addr, qname: &str, 
 
 #[test]
 fn dga_classifier_separates_benign_and_random_domains() {
-    for benign in ["github.com", "google.com", "stackoverflow.com", "cloudflare.com", "wikipedia.org"] {
+    for benign in [
+        "github.com",
+        "google.com",
+        "stackoverflow.com",
+        "cloudflare.com",
+        "wikipedia.org",
+    ] {
         let s = score_domain(benign);
         assert!(
             s.probability < 0.45,
@@ -116,11 +128,17 @@ fn beacon_scorer_identifies_jittered_periodic_callbacks() {
         .collect();
     let sizes = vec![128usize; 12];
     let b = score_beaconing(&ts, &sizes).expect("should score periodic beacon");
-    assert!(b.score >= 0.80, "expected high beacon score, got {:.3}", b.score);
+    assert!(
+        b.score >= 0.80,
+        "expected high beacon score, got {:.3}",
+        b.score
+    );
     assert!(b.jitter_cv < 0.15);
 
     // Random human browsing intervals
-    let human_ts = vec![1000.0, 1002.0, 1045.0, 1046.5, 1180.0, 1185.0, 1520.0, 1524.0];
+    let human_ts = vec![
+        1000.0, 1002.0, 1045.0, 1046.5, 1180.0, 1185.0, 1520.0, 1524.0,
+    ];
     let human_sizes = vec![50, 1200, 420, 80, 1400, 210, 900, 60];
     let h = score_beaconing(&human_ts, &human_sizes).expect("should compute score");
     assert!(
@@ -152,7 +170,11 @@ fn beacon_scorer_coalesces_tcp_handshake_bursts() {
         "expected ~30s interval after burst coalescing, got {:.2}",
         b.mean_interval_sec
     );
-    assert!(b.score >= 0.80, "expected high beacon score, got {:.3}", b.score);
+    assert!(
+        b.score >= 0.80,
+        "expected high beacon score, got {:.3}",
+        b.score
+    );
 }
 
 #[test]
@@ -162,7 +184,11 @@ fn entropy_and_modified_zscore_work_as_expected() {
 
     let vals = vec![1000.0, 1200.0, 950.0, 1100.0, 1050.0, 250_000.0];
     let zs = modified_z_scores(&vals);
-    assert!(zs[5] > 10.0, "expected large outlier Z-score, got {}", zs[5]);
+    assert!(
+        zs[5] > 10.0,
+        "expected large outlier Z-score, got {}",
+        zs[5]
+    );
     assert!(zs[0].abs() < 2.0);
 }
 

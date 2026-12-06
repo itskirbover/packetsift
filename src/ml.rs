@@ -83,16 +83,16 @@ const COMMON_BIGRAMS: &[&str] = &[
     "by", "rm", "ep", "tt", "oc", "fa", "ef", "cu", "rn", "sc", "gi", "da", "yo", "cr", "cl", "du",
     "ga", "qu", "ue", "au", "my", "up", "go", "ok", "ck", "sk", "ak", "ik", "nk", "rk", "bi", "pi",
     "ki", "dr", "br", "fl", "gl", "sl", "sw", "tw", "wr", "kn", "ph", "pp", "mm", "nn", "rr", "dd",
-    "ff", "gg", "bb", "cc", "aa", "cd", "dn", "ap", "pi", "ww", "gt", "ht", "tp",
-    "sy", "yn", "ny", "ky", "vy", "zy", "py", "cy", "dy", "fy", "gy", "hy", "ly", "my", "ry", "ty",
-    "ba", "va", "wa", "xa", "ya", "za", "ja", "ka", "lu", "mu", "nu", "pu", "ru", "vu", "wu", "yu",
-    "zo", "ko", "jo", "vo", "xo", "bo", "mo", "ro", "to", "gu", "hu", "ju", "ku", "fu", "eu", "iu",
-    "oi", "ui", "eo", "ao", "oa", "ae", "oe", "ua", "ub", "ud", "ug", "um", "up", "uv", "ux", "uz",
-    "ob", "of", "og", "oh", "oj", "ok", "op", "oq", "ox", "oy", "oz", "ib", "if", "ih", "ij", "ip",
-    "ix", "iy", "iz", "eb", "eg", "eh", "ej", "ek", "ew", "ey", "ez", "ah", "aj", "aw", "ax", "az",
-    "gt", "pt", "lt", "ft", "kt", "mt", "wt", "xt", "yt", "zt", "bs", "cs", "ds", "fs", "gs", "hs",
-    "ks", "ls", "ms", "ps", "vs", "ws", "xs", "ys", "zs", "gl", "pl", "sl", "tl", "vl", "wl", "xl",
-    "gr", "kr", "mr", "nr", "sr", "vr", "wr", "xr", "yr", "zr",
+    "ff", "gg", "bb", "cc", "aa", "cd", "dn", "ap", "pi", "ww", "gt", "ht", "tp", "sy", "yn", "ny",
+    "ky", "vy", "zy", "py", "cy", "dy", "fy", "gy", "hy", "ly", "my", "ry", "ty", "ba", "va", "wa",
+    "xa", "ya", "za", "ja", "ka", "lu", "mu", "nu", "pu", "ru", "vu", "wu", "yu", "zo", "ko", "jo",
+    "vo", "xo", "bo", "mo", "ro", "to", "gu", "hu", "ju", "ku", "fu", "eu", "iu", "oi", "ui", "eo",
+    "ao", "oa", "ae", "oe", "ua", "ub", "ud", "ug", "um", "up", "uv", "ux", "uz", "ob", "of", "og",
+    "oh", "oj", "ok", "op", "oq", "ox", "oy", "oz", "ib", "if", "ih", "ij", "ip", "ix", "iy", "iz",
+    "eb", "eg", "eh", "ej", "ek", "ew", "ey", "ez", "ah", "aj", "aw", "ax", "az", "gt", "pt", "lt",
+    "ft", "kt", "mt", "wt", "xt", "yt", "zt", "bs", "cs", "ds", "fs", "gs", "hs", "ks", "ls", "ms",
+    "ps", "vs", "ws", "xs", "ys", "zs", "gl", "pl", "sl", "tl", "vl", "wl", "xl", "gr", "kr", "mr",
+    "nr", "sr", "vr", "wr", "xr", "yr", "zr",
 ];
 
 fn is_common_bigram(a: u8, b: u8) -> bool {
@@ -230,10 +230,7 @@ pub fn score_label(raw_label: &str) -> DomainScore {
     };
     let digit_ratio = (digit_count as f64) / total_chars;
 
-    let alpha_bytes: Vec<u8> = label
-        .bytes()
-        .filter(|b| b.is_ascii_alphabetic())
-        .collect();
+    let alpha_bytes: Vec<u8> = label.bytes().filter(|b| b.is_ascii_alphabetic()).collect();
     let bigram_surprise = if alpha_bytes.len() >= 2 {
         let total = alpha_bytes.len() - 1;
         let unseen = alpha_bytes
@@ -437,10 +434,7 @@ pub fn modified_z_scores(values: &[f64]) -> Vec<f64> {
     let mad = percentile(&abs_devs, 0.50);
 
     if mad > 1e-9 {
-        values
-            .iter()
-            .map(|&v| 0.6745 * (v - med) / mad)
-            .collect()
+        values.iter().map(|&v| 0.6745 * (v - med) / mad).collect()
     } else {
         let mean = values.iter().sum::<f64>() / (values.len() as f64);
         let var = values.iter().map(|&v| (v - mean).powi(2)).sum::<f64>() / (values.len() as f64);
