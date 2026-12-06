@@ -6,3 +6,5 @@ pub mod flow;
 pub mod ml;
 pub mod packet;
 pub mod pcap;
+pub mod report;
+pub mod synth;
