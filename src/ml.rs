@@ -244,9 +244,15 @@ pub fn score_label(raw_label: &str) -> DomainScore {
     }
 }
 
+/// Minimum gap (seconds) between distinct callback sessions when coalescing
+/// sub-second packet bursts (such as SYN + ACK + PSH + FIN within one request).
+const BEACON_BURST_COALESCE_SEC: f64 = 0.5;
+
 /// Analyze a flow's timestamps and payload sizes for C2 beaconing periodicity.
 ///
-/// Returns `None` if there are too few intervals to compute reliable periodicity.
+/// Coalesces packets arriving within 500ms of one another into a single callback
+/// session so TCP handshakes and retransmissions do not distort inter-arrival
+/// jitter. Returns `None` if fewer than 5 distinct callback intervals exist.
 pub fn score_beaconing(timestamps: &[f64], payload_sizes: &[usize]) -> Option<BeaconScore> {
     if timestamps.len() < 6 {
         return None;
@@ -255,7 +261,19 @@ pub fn score_beaconing(timestamps: &[f64], payload_sizes: &[usize]) -> Option<Be
     let mut sorted = timestamps.to_vec();
     sorted.sort_by(|a, b| a.total_cmp(b));
 
-    let iats: Vec<f64> = sorted
+    let mut session_starts = Vec::with_capacity(sorted.len());
+    for ts in sorted {
+        match session_starts.last().copied() {
+            Some(prev) if (ts - prev) < BEACON_BURST_COALESCE_SEC => {}
+            _ => session_starts.push(ts),
+        }
+    }
+
+    if session_starts.len() < 6 {
+        return None;
+    }
+
+    let iats: Vec<f64> = session_starts
         .windows(2)
         .map(|w| w[1] - w[0])
         .filter(|&dt| dt > 0.0)

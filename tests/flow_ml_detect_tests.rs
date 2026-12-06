@@ -113,6 +113,31 @@ fn beacon_scorer_identifies_jittered_periodic_callbacks() {
 }
 
 #[test]
+fn beacon_scorer_coalesces_tcp_handshake_bursts() {
+    // Each 30-second C2 callback emits SYN (+0.00s), PSH+ACK (+0.02s), and FIN (+0.05s).
+    let mut ts = Vec::new();
+    let mut sizes = Vec::new();
+    for i in 0..10 {
+        let base = 2000.0 + (i as f64) * 30.0 + if i % 2 == 0 { 0.8 } else { -0.6 };
+        ts.push(base);
+        sizes.push(0);
+        ts.push(base + 0.02);
+        sizes.push(144);
+        ts.push(base + 0.05);
+        sizes.push(0);
+    }
+
+    let b = score_beaconing(&ts, &sizes).expect("should detect beacon despite handshake burst");
+    assert_eq!(b.interval_count, 9);
+    assert!(
+        (b.mean_interval_sec - 30.0).abs() < 1.0,
+        "expected ~30s interval after burst coalescing, got {:.2}",
+        b.mean_interval_sec
+    );
+    assert!(b.score >= 0.80, "expected high beacon score, got {:.3}", b.score);
+}
+
+#[test]
 fn entropy_and_modified_zscore_work_as_expected() {
     assert!(shannon_entropy("aaaaaaaa") < 0.01);
     assert!(shannon_entropy("4f8a9c1e2b7d6a0f3e9b5c8d") > 3.5);
